@@ -1,0 +1,6 @@
+private/
+
+# OS, 편집기
+.DS_Store
+.vscode/
+.idea/
