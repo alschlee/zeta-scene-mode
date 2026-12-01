@@ -2,11 +2,11 @@
   "manifest_version": 3,
   "name": "장면 모드",
   "version": "0.1.0",
-  "description": "제타에서 지금 장면을 버튼 하나로 끝내고, 원하는 방향으로 다음 장면을 이어 가게 한다.",
+  "description": "제타에서 버튼 하나로 지금 장면을 넘기고, 원하는 방향의 다음 장면을 고르게 한다.",
   "content_scripts": [
     {
       "matches": ["https://frame.pingpong.ai/*"],
-      "js": ["content.js"],
+      "js": ["scene.js", "zeta-dom.js", "content.js"],
       "all_frames": true
     }
   ]
