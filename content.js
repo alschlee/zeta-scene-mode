@@ -4,6 +4,8 @@ console.log('[장면 모드] 실행됨', location.href);
 
 const NEXT_BUTTON_ID = 'scene-mode-next-button';
 const NEXT_BUTTON_TEXT = '장면 넘기기';
+const WAITING_TEXT = '다음 장면 준비 중…';
+const CHOICE_PANEL_ID = 'scene-mode-choice-panel';
 
 // 장면 넘기기 버튼을 화면 오른쪽 위(제목 줄 아래)에 띄운다.
 // 제타 화면 요소 안에 끼워 넣지 않고 따로 띄워서, 제타가 화면을 다시 그려도 사라지지 않게 한다.
@@ -46,9 +48,24 @@ function onNextButtonClick() {
     showNotice('직접 입력을 눌러 주세요');
     return;
   }
+  closeChoicePanel();
   sendMessage(META_REQUEST);
   console.log('[장면 모드] 메타 요청 전송');
+  setWaiting(true);
   waitForAnswer();
+}
+
+// 메타 요청을 보내고 후보를 기다리는 중인지. 기다리는 동안 버튼에 "다음 장면 준비 중…"을 보여 준다.
+// 답변이 나오는 동안 아무 표시가 없으면 패널이 갑자기 뜨는 것처럼 느껴져서 넣었다.
+let waiting = false;
+
+function setWaiting(value) {
+  waiting = value;
+  resetButtonText();
+}
+
+function resetButtonText() {
+  document.getElementById(NEXT_BUTTON_ID).textContent = waiting ? WAITING_TEXT : NEXT_BUTTON_TEXT;
 }
 
 // 메타 요청을 보낸 뒤 답변이 끝날 때까지 기다렸다가 선택지를 읽는다.
@@ -75,20 +92,153 @@ function waitForAnswer() {
   answerObserver.observe(document.body, { childList: true, subtree: true, attributes: true });
 }
 
-// 4단계: 읽은 선택지를 콘솔에 출력만 한다. 5단계에서 버튼으로 바꾼다.
+// 답변이 끝나면 선택지를 읽어 버튼 패널로 보여 준다.
 function onAnswerDone() {
+  setWaiting(false);
   const choices = readLastChoices();
   console.log('[장면 모드] 선택지', choices);
+  showChoicePanel(choices);
+}
+
+// 입력창 바로 위 가운데에 후보 패널을 띄운다. 후보마다 버튼 하나.
+// 유저의 눈이 있는 화면 아래쪽이고, 제타 선택지도 이 자리에 후보를 보여 준다.
+// 장면 넘기기 버튼과 같은 이유로, 제타 화면 안에 끼워 넣지 않고 따로 띄운다.
+function showChoicePanel(choices) {
+  closeChoicePanel();
+
+  // 입력창(아래쪽 영역)을 가리지 않게 그 윗변에서 8px 위에 띄운다. 못 찾으면 80px.
+  const bottom = (getBottomDockHeight() ?? 72) + 8;
+
+  const panel = document.createElement('div');
+  panel.id = CHOICE_PANEL_ID;
+  panel.style.cssText = [
+    'position: fixed',
+    `bottom: ${bottom}px`,
+    'left: 50%',
+    'z-index: 9999',
+    'width: 480px',
+    'max-width: calc(100vw - 32px)',
+    'max-height: 50vh',
+    'overflow-y: auto',
+    'padding: 12px',
+    'border-radius: 16px',
+    'background: #1f1f24',
+    'box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5)',
+    'color: #fff',
+    'font-size: 13px',
+    // 아래에서 살짝 올라오며 나타난다. 처음엔 12px 아래, 투명한 상태로 시작한다.
+    'opacity: 0',
+    'transform: translate(-50%, 12px)',
+    'transition: opacity 0.2s ease, transform 0.2s ease',
+  ].join(';');
+
+  panel.appendChild(createPanelHeader());
+
+  if (choices.length === 0) {
+    const message = document.createElement('p');
+    message.textContent = '선택지를 찾지 못했어요. 장면 넘기기를 다시 눌러 주세요.';
+    message.style.cssText = 'margin: 8px 0 0; color: rgba(255, 255, 255, 0.7); line-height: 1.4';
+    panel.appendChild(message);
+  }
+
+  for (const choice of choices) {
+    panel.appendChild(createChoiceButton(choice));
+  }
+
+  document.body.appendChild(panel);
+
+  // 화면에 붙인 다음 프레임에 제자리로 옮겨야 transition이 움직임으로 보인다.
+  requestAnimationFrame(() => {
+    panel.style.opacity = '1';
+    panel.style.transform = 'translate(-50%, 0)';
+  });
+}
+
+// 패널 맨 위 줄: 제목과 닫기(✕) 버튼.
+// 고르지 않고 대화를 그냥 이어 가고 싶을 때 닫을 수 있게 한다.
+function createPanelHeader() {
+  const header = document.createElement('div');
+  header.style.cssText = 'display: flex; justify-content: space-between; align-items: center';
+
+  const title = document.createElement('span');
+  title.textContent = '다음 장면 고르기';
+  title.style.cssText = 'font-weight: 600';
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.textContent = '✕';
+  closeButton.style.cssText = 'border: none; background: none; color: #fff; font-size: 14px; cursor: pointer';
+  closeButton.addEventListener('click', closeChoicePanel);
+
+  header.append(title, closeButton);
+  return header;
+}
+
+// 후보 하나를 버튼으로 만든다. 설명이 있으면 제목은 굵게, 설명은 다음 줄에 흐리게 보여 준다.
+// AI가 만든 글자라서 innerHTML이 아니라 textContent로 넣는다. 글자 속에 태그가 있어도 실행되지 않는다.
+function createChoiceButton(choice) {
+  const button = document.createElement('button');
+  button.type = 'button';
+
+  const title = document.createElement('div');
+  title.textContent = `${choice.number}. ${choice.title}`;
+  button.appendChild(title);
+
+  // 지문 안 글자로 온 후보는 설명이 따로 없어서 제목 한 줄만 보여 준다.
+  if (choice.description) {
+    title.style.fontWeight = '600';
+    const description = document.createElement('div');
+    description.textContent = choice.description;
+    description.style.cssText = 'margin-top: 2px; color: rgba(255, 255, 255, 0.6)';
+    button.appendChild(description);
+  }
+
+  button.style.cssText = [
+    'display: block',
+    'width: 100%',
+    'margin-top: 6px',
+    'padding: 8px 10px',
+    // 제타 선택지 후보 상자처럼 보라빛 테두리와 배경을 쓴다.
+    'border: 1px solid rgba(109, 93, 252, 0.35)',
+    'border-radius: 12px',
+    'background: rgba(109, 93, 252, 0.14)',
+    'color: #fff',
+    'font-size: 13px',
+    'line-height: 1.4',
+    'text-align: left',
+    'cursor: pointer',
+  ].join(';');
+
+  button.addEventListener('click', () => onChoiceClick(choice));
+  return button;
+}
+
+// 후보를 누르면 "N번"을 보낸다. 직접 플레이할 때 "2번"을 보내 장면이 넘어가는 것을 확인했다.
+// 보낼 수 없는 상황이면 장면 넘기기 버튼에 안내를 띄우고, 다시 고를 수 있게 패널은 그대로 둔다.
+function onChoiceClick(choice) {
+  if (isGenerating()) {
+    showNotice('답변이 끝나면 눌러 주세요');
+    return;
+  }
+  if (!findInput()) {
+    showNotice('직접 입력을 눌러 주세요');
+    return;
+  }
+  sendMessage(`${choice.number}번`);
+  console.log('[장면 모드] 선택지 전송', choice.number);
+  closeChoicePanel();
+}
+
+function closeChoicePanel() {
+  document.getElementById(CHOICE_PANEL_ID)?.remove();
 }
 
 // 안내 문구를 버튼에 2초 동안 보여 준다.
 // 채팅 iframe의 sandbox에 팝업 허용이 없어 alert 대신 버튼 글자를 쓴다.
+// 2초 뒤에는 기다리는 중인지에 따라 "장면 넘기기" 또는 "다음 장면 준비 중…"으로 돌아간다.
 function showNotice(text) {
-  const button = document.getElementById(NEXT_BUTTON_ID);
-  button.textContent = text;
-  setTimeout(() => {
-    button.textContent = NEXT_BUTTON_TEXT;
-  }, 2000);
+  document.getElementById(NEXT_BUTTON_ID).textContent = text;
+  setTimeout(resetButtonText, 2000);
 }
 
 addNextButton();

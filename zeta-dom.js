@@ -4,6 +4,8 @@
 const SELECTORS = {
   input: '[data-testid="composer-input-box"] textarea[name="message"]',
   sendButton: '[data-testid="chat-send-button"]',
+  // 입력창이나 제타 선택지가 들어가는 아래쪽 영역. 선택지를 켜든 끄든 있다.
+  bottomDock: '[data-testid="chat-bottom-dock"]',
   // 마지막 답변 아래 버튼 줄의 리롤 버튼. 모양(↻, ▶)이 바뀌어도 이름은 같다.
   regenerateButton: '[aria-label="Regenerate answers"]',
   // 답변 한 번(턴)을 감싸는 상자. 내 메시지와 AI 답변 모두 있다.
@@ -18,6 +20,14 @@ function findInput() {
 
 function findSendButton() {
   return document.querySelector(SELECTORS.sendButton);
+}
+
+// 아래쪽 영역의 윗변이 화면 맨 아래에서 몇 px 위에 있는지. 패널을 그 바로 위에 띄울 때 쓴다.
+// 선택지를 켜면 이 영역이 높아지므로 숫자로 고정하지 않고 그때그때 잰다. 못 찾으면 null.
+function getBottomDockHeight() {
+  const dock = document.querySelector(SELECTORS.bottomDock);
+  if (!dock) return null;
+  return window.innerHeight - dock.getBoundingClientRect().top;
 }
 
 // 답변이 생성되는 동안에는 전송 버튼에 disabled가 붙고, 버튼 줄(🔔 ✏️ 🪄 ↻)이 사라진다.
