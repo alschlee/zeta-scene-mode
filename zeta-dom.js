@@ -8,6 +8,8 @@ const SELECTORS = {
   bottomDock: '[data-testid="chat-bottom-dock"]',
   // 마지막 답변 아래 버튼 줄의 리롤 버튼. 모양(↻, ▶)이 바뀌어도 이름은 같다.
   regenerateButton: '[aria-label="Regenerate answers"]',
+  // 내 메시지 말풍선. AI 답변 말풍선에는 없는 class다.
+  userBubble: '.bg-bubble-user',
   // 답변 한 번(턴)을 감싸는 상자. 내 메시지와 AI 답변 모두 있다.
   // data-key는 "message-MESSAGE-…"일 때도, 막 생성된 답변처럼 "local-reply-…"일 때도 있어서 모양은 따지지 않는다.
   messageTurn: '[data-index][data-key]',
@@ -81,6 +83,11 @@ function readListChoices(list) {
 
     return { number, title, description };
   });
+}
+
+// 이 상자가 내 메시지인지.
+function isUserTurn(turn) {
+  return Boolean(turn?.querySelector(SELECTORS.userBubble));
 }
 
 // 화면에 그려진 답변 상자 중 가장 마지막 것.

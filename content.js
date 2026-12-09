@@ -227,6 +227,126 @@ function onChoiceClick(choice) {
   sendMessage(`${choice.number}번`);
   console.log('[장면 모드] 선택지 전송', choice.number);
   closeChoicePanel();
+  // <ol>로 온 후보는 제목이 "공방전"처럼 짧아서, 이야기처럼 읽히는 설명 문장을 보여 준다.
+  playSceneTransition(choice.description || choice.title);
+}
+
+// ── 장면 전환 연출 ──
+// 후보를 고르면 뒤의 채팅이 흐려지고 색이 빠지며, 가운데에 고른 장면이 떠오른다.
+// 웹소설 챕터가 넘어가듯 "여기서 장면이 바뀐다"를 보여 준다. 검은 막 대신 흐리게 해서 이야기 위에 겹쳐진 느낌을 준다.
+// 막은 정해진 시간이 아니라, AI의 새 답변 칸이 생기는 순간에 걷힌다. 그래서 걷히면 바로 새 장면이 이어진다.
+// pointer-events: none으로 두어, 연출이 떠 있는 동안에도 화면 클릭을 막지 않는다.
+const TRANSITION_MIN_MS = 800; // 너무 빨리 걷히지 않게 최소로 보여 주는 시간
+const TRANSITION_MAX_MS = 2000; // AI가 늦어도 이 시간이 지나면 걷는다
+const TRANSITION_FADE_MS = 400;
+
+function playSceneTransition(text) {
+  const overlay = createTransitionOverlay(text);
+  document.body.appendChild(overlay);
+  const shownAt = Date.now();
+
+  // 다음 프레임에 값을 바꿔야 transition이 움직임으로 보인다.
+  requestAnimationFrame(() => {
+    overlay.style.opacity = '1';
+    overlay.querySelector('[data-role="content"]').style.cssText += ';opacity: 1; transform: translateY(0)';
+  });
+
+  // 새 장면이 시작됐는지 지켜본다.
+  // 보낸 직후에는 마지막 상자가 아직 이전 답변(후보 목록)이라, 바로 보면 "AI 답변이 있다"고 착각한다.
+  // 그래서 먼저 내 "N번" 메시지가 마지막에 붙는 걸 보고, 그다음 그 아래 AI 답변 칸이 생기는 걸 본다.
+  let sawMyMessage = false;
+  let lifted = false;
+
+  const lift = () => {
+    if (lifted) return;
+    lifted = true;
+    observer.disconnect();
+    clearTimeout(maxTimer);
+    const wait = Math.max(0, TRANSITION_MIN_MS - (Date.now() - shownAt));
+    setTimeout(() => {
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.remove(), TRANSITION_FADE_MS);
+    }, wait);
+  };
+
+  const observer = new MutationObserver(() => {
+    const last = findLastTurn();
+    if (!sawMyMessage) {
+      sawMyMessage = isUserTurn(last);
+      return;
+    }
+    if (!isUserTurn(last)) lift();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  const maxTimer = setTimeout(lift, TRANSITION_MAX_MS);
+}
+
+// 연출 화면: 흐려진 배경 위에 장식선, 장면 문장, 장식선.
+function createTransitionOverlay(text) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = [
+    'position: fixed',
+    'inset: 0',
+    'z-index: 10000',
+    'display: flex',
+    'align-items: center',
+    'justify-content: center',
+    'padding: 0 32px',
+    // 검은 막 대신 뒤의 채팅을 흐리게, 색을 빼고, 조금 어둡게 한다.
+    'background: rgba(21, 21, 22, 0.35)',
+    'backdrop-filter: blur(6px) grayscale(70%) brightness(0.7)',
+    'pointer-events: none',
+    'opacity: 0',
+    `transition: opacity ${TRANSITION_FADE_MS}ms ease`,
+  ].join(';');
+
+  // 문장 묶음은 배경보다 조금 늦게, 아래에서 살짝 떠오르며 나타난다.
+  const content = document.createElement('div');
+  content.dataset.role = 'content';
+  content.style.cssText = [
+    'display: flex',
+    'flex-direction: column',
+    'align-items: center',
+    'gap: 14px',
+    'color: #fff',
+    'text-align: center',
+    'opacity: 0',
+    'transform: translateY(10px)',
+    'transition: opacity 400ms ease 100ms, transform 400ms ease 100ms',
+  ].join(';');
+
+  // AI가 만든 글자라서 textContent로 넣는다.
+  const heading = document.createElement('div');
+  heading.textContent = text;
+  heading.style.cssText = [
+    'max-width: 400px',
+    'font-size: 17px',
+    'font-weight: 600',
+    'line-height: 1.6',
+    'text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6)',
+  ].join(';');
+
+  content.append(createOrnament(), heading, createOrnament());
+  overlay.appendChild(content);
+  return overlay;
+}
+
+// ─── ✦ ─── 모양의 장식선.
+function createOrnament() {
+  const ornament = document.createElement('div');
+  ornament.style.cssText = 'display: flex; align-items: center; gap: 10px; color: rgba(255, 255, 255, 0.45); font-size: 10px';
+
+  const line = () => {
+    const el = document.createElement('div');
+    el.style.cssText = 'width: 48px; height: 1px; background: rgba(255, 255, 255, 0.3)';
+    return el;
+  };
+  const star = document.createElement('span');
+  star.textContent = '✦';
+
+  ornament.append(line(), star, line());
+  return ornament;
 }
 
 function closeChoicePanel() {
