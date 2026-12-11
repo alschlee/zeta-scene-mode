@@ -31,7 +31,7 @@
 | 제타 선택지를 켜면 입력창이 사라진다. "직접 입력"을 누르면 다시 나온다. | 입력창이 없으면 "직접 입력을 눌러 주세요"로 안내한다. |
 | 메타 요청의 답은 ≡ 블록으로 오고, 번호 목록은 `<ol>`로 올 때도, 지문 안 "1. …" 글자로 올 때도 있다. 개수도 4개, 5개로 달랐다. | 두 모양을 모두 읽고, 개수는 정해 두지 않는다. |
 | 메시지 목록은 화면 근처만 그려 둔다(맨 아래 40개, 맨 위 38개). 답변 상자의 `data-key`, `data-index`는 새로고침하면 바뀐다. | 마지막 답변은 `data-index`가 가장 큰 상자로 찾는다. 특정 답변을 오래 기억해야 하는 기능은 이 값으로 저장할 수 없다. |
-| 리롤 버튼은 리롤 전에는 ↻, 후에는 ◀ ▶로 그림이 바뀌지만 `aria-label`은 같다. 리롤한 답변은 옆으로 넘기는 슬라이드에 들어 있다. | 그림이 아니라 `aria-label`로 찾는다. |
+| 리롤한 답변들은 한 상자 안에 슬라이드로 남는다. ▶는 마지막 답변에서만 리롤(`Regenerate answers`)이고, 중간에서는 넘기기(`Next answer`)다. | 보이는 슬라이드에서만 읽고, 리롤과 넘기기는 버튼 이름으로 가린다. |
 
 ## 5. 요소를 찾는 기준
 | 요소 | 찾는 방법 | 근거 |
@@ -43,6 +43,8 @@
 | 입력창 | `data-testid="composer-input-box"` 안의 `textarea[name="message"]` | 고정 속성 |
 | 전송 버튼 | `data-testid="chat-send-button"` | 고정 속성 |
 | 리롤 버튼 | `aria-label="Regenerate answers"` | 고정 속성 |
+| 답변 넘기기 ◀ / ▶ | `aria-label="Previous answer"` / `"Next answer"` | 고정 속성 |
+| 보이는 답변 | `swiper-slide-active` | class |
 | 아래쪽 영역 | `data-testid="chat-bottom-dock"` | 고정 속성 |
 
 - `data-testid`, `aria-label` 같은 고정 속성을 먼저 쓰고, 없으면 뜻이 드러나는 class를 쓴다. 제타 화면이 바뀌면 깨질 수 있어 모두 `zeta-dom.js` 한 곳에 모은다.

@@ -13,6 +13,10 @@ const SELECTORS = {
   // 답변 한 번(턴)을 감싸는 상자. 내 메시지와 AI 답변 모두 있다.
   // data-key는 "message-MESSAGE-…"일 때도, 막 생성된 답변처럼 "local-reply-…"일 때도 있어서 모양은 따지지 않는다.
   messageTurn: '[data-index][data-key]',
+  // 리롤한 답변들은 한 상자 안에 옆으로 넘기는 슬라이드로 들어 있다. 지금 보이는 답변이 이 칸이다.
+  activeSlide: '.swiper-slide-active',
+  // 리롤한 답변 사이를 넘기는 ◀ ▶ 버튼. 마지막 답변에서는 ▶가 리롤 버튼(Regenerate answers)으로 바뀐다.
+  answerNavButton: '[aria-label="Previous answer"], [aria-label="Next answer"]',
 };
 
 // 입력창. 제타 선택지가 "사용 중"이면 입력창이 화면에 없어서 null이 나온다.
@@ -41,6 +45,16 @@ function isGenerating() {
   return !document.querySelector(SELECTORS.regenerateButton);
 }
 
+// 누른 곳이 리롤 버튼인지.
+function isRegenerateButton(target) {
+  return Boolean(target.closest(SELECTORS.regenerateButton));
+}
+
+// 누른 곳이 이미 만든 답변 사이를 넘기는 ◀ ▶ 버튼인지.
+function isAnswerNavButton(target) {
+  return Boolean(target.closest(SELECTORS.answerNavButton));
+}
+
 // 입력창에 글자를 넣고 전송한다.
 // 제타 입력창은 value만 바꾸면 제타가 바뀐 줄 모를 수 있어서, input 이벤트를 함께 보내 입력했다고 알린다.
 function sendMessage(text) {
@@ -64,11 +78,15 @@ function readLastChoices() {
   const turn = findLastTurn();
   if (!turn) return [];
 
-  const list = turn.querySelector('ol');
+  // 리롤한 적이 있으면 이전 답변들도 옆 슬라이드에 남아 있어서, 보이는 슬라이드에서만 읽는다.
+  // 슬라이드가 없으면 상자 전체에서 읽는다.
+  const answer = turn.querySelector(SELECTORS.activeSlide) ?? turn;
+
+  const list = answer.querySelector('ol');
   if (list) return readListChoices(list);
 
   // innerText는 화면에 보이는 줄바꿈을 그대로 살려 준다. 문단(<p>)이 바뀌는 곳도 줄이 나뉜다.
-  return parseChoiceLines(turn.innerText);
+  return parseChoiceLines(answer.innerText);
 }
 
 function readListChoices(list) {

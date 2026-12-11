@@ -231,6 +231,24 @@ function onChoiceClick(choice) {
   playSceneTransition(choice.description || choice.title);
 }
 
+// 후보 패널이 떠 있을 때 리롤하거나 ◀ ▶로 다른 답변으로 넘기면, 뒤의 답변이 바뀌어 패널의 번호가 어긋난다.
+// 옛 패널을 닫고, 바뀐 답변의 후보로 다시 띄운다.
+// 버튼은 답변마다 제타가 새로 그려서, 버튼이 아니라 document에서 클릭을 듣는다.
+// 마지막 인자 true(캡처 단계)는 제타가 클릭 전달을 멈추더라도 먼저 알기 위해서다.
+document.addEventListener('click', (event) => {
+  if (!document.getElementById(CHOICE_PANEL_ID)) return;
+  if (isRegenerateButton(event.target)) {
+    // 리롤: 새 답변이 끝나면 후보를 다시 읽는다.
+    closeChoicePanel();
+    setWaiting(true);
+    waitForAnswer();
+  } else if (isAnswerNavButton(event.target)) {
+    // 넘기기: 제타가 슬라이드를 넘긴 다음에 읽어야 해서, 잠깐 뒤에 보이는 답변의 후보로 다시 띄운다.
+    closeChoicePanel();
+    setTimeout(onAnswerDone, 300);
+  }
+}, true);
+
 // ── 장면 전환 연출 ──
 // 후보를 고르면 뒤의 채팅이 흐려지고 색이 빠지며, 가운데에 고른 장면이 떠오른다.
 // 웹소설 챕터가 넘어가듯 "여기서 장면이 바뀐다"를 보여 준다. 검은 막 대신 흐리게 해서 이야기 위에 겹쳐진 느낌을 준다.
