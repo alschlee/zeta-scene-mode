@@ -6,6 +6,7 @@ const NEXT_BUTTON_ID = 'scene-mode-next-button';
 const NEXT_BUTTON_TEXT = '✦ 장면 넘기기';
 const WAITING_TEXT = '다음 장면 준비 중…';
 const CHOICE_PANEL_ID = 'scene-mode-choice-panel';
+const REOPEN_BUTTON_ID = 'scene-mode-reopen-button';
 
 // 장면 넘기기 버튼을 화면 오른쪽 위(제목 줄 아래)에 띄운다.
 // 제타 화면 요소 안에 끼워 넣지 않고 따로 띄워서, 제타가 화면을 다시 그려도 사라지지 않게 한다.
@@ -50,6 +51,7 @@ function onNextButtonClick() {
     return;
   }
   closeChoicePanel();
+  removeReopenButton();
   sendMessage(META_REQUEST);
   console.log('[장면 모드] 메타 요청 전송');
   setWaiting(true);
@@ -106,6 +108,8 @@ function onAnswerDone() {
 // 장면 넘기기 버튼과 같은 이유로, 제타 화면 안에 끼워 넣지 않고 따로 띄운다.
 function showChoicePanel(choices) {
   closeChoicePanel();
+  removeReopenButton();
+  shownChoices = choices;
 
   // 입력창(아래쪽 영역)을 가리지 않게 그 윗변에서 8px 위에 띄운다. 못 찾으면 80px.
   const bottom = (getBottomDockHeight() ?? 72) + 8;
@@ -169,7 +173,7 @@ function createPanelHeader() {
   closeButton.type = 'button';
   closeButton.textContent = '✕';
   closeButton.style.cssText = 'border: none; background: none; color: #fff; font-size: 14px; cursor: pointer';
-  closeButton.addEventListener('click', closeChoicePanel);
+  closeButton.addEventListener('click', onPanelCloseClick);
 
   header.append(title, closeButton);
   return header;
@@ -370,6 +374,65 @@ function createOrnament() {
 
 function closeChoicePanel() {
   document.getElementById(CHOICE_PANEL_ID)?.remove();
+}
+
+// ── 후보 다시 보기 ──
+// ✕로 닫으면 패널을 다시 열 방법이 없어서, 장면 넘기기 버튼 아래에 다시 보기 버튼을 남긴다.
+let shownChoices = [];
+
+const STACKED_CARDS_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">' +
+  '<rect x="5" y="2" width="9" height="9" rx="2"/>' +
+  '<path d="M11 11v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1"/>' +
+  '</svg>';
+
+function onPanelCloseClick() {
+  closeChoicePanel();
+  showReopenButton();
+}
+
+function showReopenButton() {
+  removeReopenButton();
+
+  const button = document.createElement('button');
+  button.id = REOPEN_BUTTON_ID;
+  button.type = 'button';
+  // AI가 만든 글자가 아니라 고정된 그림이라 innerHTML로 넣어도 안전하다.
+  button.innerHTML = `${STACKED_CARDS_ICON}<span>후보 다시 보기</span>`;
+  button.style.cssText = [
+    'position: fixed',
+    'top: 144px',
+    'right: 16px',
+    'z-index: 9999',
+    'display: flex',
+    'align-items: center',
+    'gap: 6px',
+    'padding: 6px 12px',
+    'border: 1px solid rgba(255, 255, 255, 0.15)',
+    'border-radius: 999px',
+    'background: rgba(31, 31, 36, 0.85)',
+    'color: rgba(255, 255, 255, 0.8)',
+    'font-size: 12px',
+    'cursor: pointer',
+  ].join(';');
+
+  button.addEventListener('click', onReopenClick);
+  document.body.appendChild(button);
+}
+
+// 대화가 이어지거나 리롤해서 후보가 바뀌었으면 옛 후보를 띄우지 않는다.
+// 답변 번호(data-key)는 바뀔 수 있어서 후보 글자로 비교한다.
+function onReopenClick() {
+  removeReopenButton();
+  if (JSON.stringify(readLastChoices()) === JSON.stringify(shownChoices)) {
+    showChoicePanel(shownChoices);
+  } else {
+    showNotice('후보가 바뀌었어요');
+  }
+}
+
+function removeReopenButton() {
+  document.getElementById(REOPEN_BUTTON_ID)?.remove();
 }
 
 // 안내 문구를 버튼에 2초 동안 보여 준다.
