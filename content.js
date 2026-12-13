@@ -141,7 +141,7 @@ function showChoicePanel(choices) {
 
   if (choices.length === 0) {
     const message = document.createElement('p');
-    message.textContent = '선택지를 찾지 못했어요. 장면 넘기기를 다시 눌러 주세요.';
+    message.textContent = 'AI가 후보를 주지 않았어요. 새로운 사건으로 넘어가 보세요.';
     message.style.cssText = 'margin: 8px 0 0; color: rgba(255, 255, 255, 0.7); line-height: 1.4';
     panel.appendChild(message);
   }
@@ -149,6 +149,7 @@ function showChoicePanel(choices) {
   for (const choice of choices) {
     panel.appendChild(createChoiceButton(choice));
   }
+  panel.appendChild(createEventRow());
 
   document.body.appendChild(panel);
 
@@ -219,8 +220,14 @@ function createChoiceButton(choice) {
 }
 
 // 후보를 누르면 "N번"을 보낸다. 직접 플레이할 때 "2번"을 보내 장면이 넘어가는 것을 확인했다.
-// 보낼 수 없는 상황이면 장면 넘기기 버튼에 안내를 띄우고, 다시 고를 수 있게 패널은 그대로 둔다.
 function onChoiceClick(choice) {
+  // <ol>로 온 후보는 제목이 "공방전"처럼 짧아서, 이야기처럼 읽히는 설명 문장을 보여 준다.
+  sendSceneMessage(`${choice.number}번`, choice.description || choice.title);
+}
+
+// 후보 버튼과 사건 버튼이 함께 쓴다.
+// 보낼 수 없는 상황이면 장면 넘기기 버튼에 안내를 띄우고, 다시 고를 수 있게 패널은 그대로 둔다.
+function sendSceneMessage(text, transitionText) {
   if (isGenerating()) {
     showNotice('답변이 끝나면 눌러 주세요');
     return;
@@ -229,11 +236,40 @@ function onChoiceClick(choice) {
     showNotice('직접 입력을 눌러 주세요');
     return;
   }
-  sendMessage(`${choice.number}번`);
-  console.log('[장면 모드] 선택지 전송', choice.number);
+  sendMessage(text);
+  console.log('[장면 모드] 전송', text);
   closeChoicePanel();
-  // <ol>로 온 후보는 제목이 "공방전"처럼 짧아서, 이야기처럼 읽히는 설명 문장을 보여 준다.
-  playSceneTransition(choice.description || choice.title);
+  playSceneTransition(transitionText);
+}
+
+// 후보가 지루하거나 없을 때 새 사건으로 넘어가는 버튼 줄.
+function createEventRow() {
+  const row = document.createElement('div');
+  row.style.cssText = 'margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1)';
+
+  const label = document.createElement('div');
+  label.textContent = '새로운 사건으로';
+  label.style.cssText = 'margin-bottom: 6px; font-size: 12px; color: rgba(255, 255, 255, 0.6)';
+  row.appendChild(label);
+
+  for (const event of SCENE_EVENTS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = event.label;
+    button.style.cssText = [
+      'margin: 0 6px 6px 0',
+      'padding: 6px 12px',
+      'border: 1px solid rgba(109, 93, 252, 0.35)',
+      'border-radius: 999px',
+      'background: rgba(109, 93, 252, 0.14)',
+      'color: #fff',
+      'font-size: 12px',
+      'cursor: pointer',
+    ].join(';');
+    button.addEventListener('click', () => sendSceneMessage(buildEventOpening(event), `${EVENT_TIME}, ${event.hook}`));
+    row.appendChild(button);
+  }
+  return row;
 }
 
 // 후보 패널이 떠 있을 때 리롤하거나 ◀ ▶로 다른 답변으로 넘기면, 뒤의 답변이 바뀌어 패널의 번호가 어긋난다.
