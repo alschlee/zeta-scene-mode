@@ -3,13 +3,13 @@
 console.log('[장면 모드] 실행됨', location.href);
 
 const NEXT_BUTTON_ID = 'scene-mode-next-button';
-const NEXT_BUTTON_TEXT = '장면 넘기기';
+const NEXT_BUTTON_TEXT = '✦ 장면 넘기기';
 const WAITING_TEXT = '다음 장면 준비 중…';
 const CHOICE_PANEL_ID = 'scene-mode-choice-panel';
 
 // 장면 넘기기 버튼을 화면 오른쪽 위(제목 줄 아래)에 띄운다.
 // 제타 화면 요소 안에 끼워 넣지 않고 따로 띄워서, 제타가 화면을 다시 그려도 사라지지 않게 한다.
-// 아래쪽은 선택지 목록과 버튼 줄 때문에 높이가 자주 바뀌어 위쪽에 둔다.
+// 아래쪽은 버튼 줄(↻ 등)을 가려서 위쪽에 두고, 광고가 뜨면 제목 줄이 내려와 덮어서 조금 내려 둔다.
 function addNextButton() {
   if (document.getElementById(NEXT_BUTTON_ID)) return;
 
@@ -19,13 +19,14 @@ function addNextButton() {
   button.textContent = NEXT_BUTTON_TEXT;
   button.style.cssText = [
     'position: fixed',
-    'top: 72px',
+    'top: 100px',
     'right: 16px',
     'z-index: 9999',
     'padding: 8px 14px',
-    'border: none',
+    'border: 1px solid rgba(109, 93, 252, 0.5)',
     'border-radius: 999px',
-    'background: #6d5dfc',
+    'background: rgba(31, 31, 36, 0.85)',
+    'backdrop-filter: blur(6px)',
     'color: #fff',
     'font-size: 13px',
     'font-weight: 600',
