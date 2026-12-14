@@ -25,13 +25,30 @@ function buildEventOpening(event) {
 // 번호 목록 한 줄. 예: "1. 엘리베이터 사건이 해결되고 …"
 const CHOICE_LINE = /^\s*(\d+)[.)]\s*(.+)$/;
 
+// 번호만 있는 줄. 예: "1."
+const NUMBER_ONLY_LINE = /^\s*(\d+)[.)]\s*$/;
+
 // 답변 글자에서 "숫자."로 시작하는 줄을 골라 선택지로 만든다.
 // AI가 답변 전체를 지문으로 쓰면 번호 목록이 <ol>이 아니라 글자로 와서 이렇게 읽는다.
-// 굵은 제목이 따로 없으므로 줄 전체를 제목으로 쓴다.
+// 번호와 내용이 다른 줄로 올 때도 있다. 예: "1." 다음 줄에 "(다음 날 아침, …)"
 function parseChoiceLines(text) {
-  return text
-    .split('\n')
-    .map((line) => line.match(CHOICE_LINE))
-    .filter(Boolean)
-    .map((match) => ({ number: Number(match[1]), title: match[2].trim(), description: '' }));
+  const lines = text.split('\n').filter((line) => line.trim());
+  const choices = [];
+
+  lines.forEach((line, i) => {
+    const sameLine = line.match(CHOICE_LINE);
+    const numberOnly = line.match(NUMBER_ONLY_LINE);
+    if (sameLine) {
+      choices.push(makeLineChoice(sameLine[1], sameLine[2]));
+    } else if (numberOnly && lines[i + 1] && !CHOICE_LINE.test(lines[i + 1])) {
+      choices.push(makeLineChoice(numberOnly[1], lines[i + 1]));
+    }
+  });
+  return choices;
+}
+
+// 굵은 제목이 따로 없으므로 줄 전체를 제목으로 쓴다. "( … )"로 감싸여 있으면 괄호를 벗긴다.
+function makeLineChoice(number, text) {
+  const title = text.trim().replace(/^\((.*)\)$/, '$1');
+  return { number: Number(number), title, description: '' };
 }
