@@ -4,7 +4,7 @@
 
 > Not affiliated with ZETA / Scatter Lab.
 
-![장면 넘기기 시연](GIF1_링크)
+<img width="480" height="480" alt="demo" src="https://github.com/user-attachments/assets/5096a703-1e83-46e2-ab83-f0e9243f4050" />
 
 시연 영상: https://youtu.be/tcFyqs0C6jg
 
@@ -73,7 +73,7 @@ AI의 제안은 제타에서 직접 확인한 뒤 정했습니다.
 
 후보를 주지 않는 방에서 `새로운 사건으로`를 고른 모습입니다.
 
-![새로운 사건으로 시연](GIF2_링크)
+<img width="480" height="480" alt="demo-event" src="https://github.com/user-attachments/assets/c4eb14c6-df8d-4955-b143-cf2398c73db8" />
 
 ## 써 보며 바꾼 것
 | 써 보니 | 바꾼 것 |
